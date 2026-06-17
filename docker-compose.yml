@@ -1,0 +1,8 @@
+services:
+  bot:
+    build: .
+    env_file:
+      - .env
+    volumes:
+      - ./bot_state.txt:/app/bot_state.txt
+    restart: always
