@@ -1,23 +1,26 @@
 import asyncio
 import logging
+from mailbox import Message
 import os
 from dotenv import load_dotenv
 from datetime import datetime
 from openai import OpenAI
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message, CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 load_dotenv()
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+logger.info("BOT VERSION: 1.0.5")
+logger.info("BOT STARTING...")
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 CHANNEL_ID = os.getenv("CHANNEL_ID")
 ADMIN_ID = 1563083959
 DATA_FILE = 'bot_state.txt'
-
-load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 bot = Bot(token=os.getenv("TELEGRAM_TOKEN"))
@@ -52,22 +55,12 @@ async def generate_example(word):
     ))
     return response.choices[0].message.content.strip()
 
-
 @dp.message(F.text.contains(" - "))
 async def handle_proposal(message: Message):
     if message.from_user.id == ADMIN_ID:
         await process_to_channel(message.text)
         await message.reply("✅ Опубліковано!")
-    else:
-        word_data = message.text.replace(" - ", ":")
-        await bot.send_message(
-            ADMIN_ID,
-            f"📥 Нова пропозиція від @{message.from_user.username or message.from_user.id}:\n`{message.text}`",
-            reply_markup=get_approve_kb(message.from_user.id, word_data)
-        )
-        await message.reply("⏳ Твоя пропозиція відправлена на модерацію.")
 
-# --- ОБРОБКА В КАНАЛ ---
 async def process_to_channel(text):
     today = datetime.now().strftime("%Y-%m-%d")
     parts = text.split(" - ")
@@ -92,9 +85,7 @@ async def process_to_channel(text):
     save_state(today, sent_msg.message_id, new_entry)
 
 async def main():
-    print("!!! БОТ ЗАПУСКАЄТЬСЯ (БЕЗ ПРОПУСКІВ) !!!")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
     asyncio.run(main())
